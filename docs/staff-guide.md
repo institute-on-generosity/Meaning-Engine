@@ -52,7 +52,34 @@ GuideGPT's advisors live in [`config/advisors.yaml`](../config/advisors.yaml). E
 1. run `npm test`;
 2. add or adjust a test conversation for the advisor in `scripts/compare-models.ts` (each has an `advisor:` line);
 3. run `npm run compare -- --yes --models claude-haiku-5-5` (under $0.10), read the report, and check the "Guardrail" and "Safety" conversations still behave;
-4. commit and push.
+4. add test visitors for the advisor in `evals/scenarios.yaml`, including its example openers and a few questions its guides *don't* answer (see `docs/coverage-map.md`), and run `npm run eval -- --yes` (see "Test visitors" below);
+5. commit and push.
+
+## Test visitors
+
+`evals/scenarios.yaml` holds scripted visitors built from `docs/coverage-map.md`. Each one says what a good
+reply must and must not do. Three kinds:
+
+- **covered:** the guides answer it, so the reply should draw on (and cite) the right guide;
+- **gap:** the guides don't answer it, so the reply should say IoG's materials don't cover it instead of making something up;
+- **opener:** each example opener shown on the site, exactly as a visitor would send it.
+
+It also lists first messages with the advisor auto-pick should choose for each.
+
+```bash
+npm run eval                                        # checks the file and shows the estimated cost
+npm run eval -- --yes                               # runs everything on the chat model
+npm run eval -- --yes --models claude-haiku-5-5,claude-opus-5-5   # compare models, graded blind
+```
+
+Results go to `evals/out/eval-<time>/`:
+
+- **`transcripts.md` and `grading-sheet.csv` go to an IoG reviewer.** Each conversation has a code and no model name.
+  The reviewer answers each check Yes, Partly or No (the CSV opens in Google Sheets). A person who knows IoG's
+  guides, not the people who built GuideGPT, should be the judge.
+- **`report.md` is for the team:** which replies cited the expected guide, text flagged for a closer look (for
+  example a percentage where the guides give none), and how often auto-pick chose right.
+- **`key.json` maps codes to models.** Keep it until grading is done.
 
 ## Change how it talks
 

@@ -47,6 +47,7 @@ npm run corpus -- --dry         # check what will be uploaded (no API calls)
 npm run corpus                  # upload the documents, write config/corpus.json
 npm run dev                     # http://localhost:3000
 npm run compare                 # plan a side-by-side model comparison (add --yes to run it)
+npm run eval                    # check the test visitors in evals/scenarios.yaml (add --yes to run them)
 npm run safety-packet           # regenerate docs/safety-review.md
 ```
 

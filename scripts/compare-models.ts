@@ -11,10 +11,10 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { advisorDocuments, advisorFor, advisors, conversationSystem } from "../lib/advisors";
-import { corpus, engineConfig } from "../lib/config";
-import { getProvider, type Turn, type Usage } from "../lib/llm";
+import { advisorDocuments, advisorFor, advisors } from "../lib/advisors";
+import { corpus } from "../lib/config";
 import { createReflection, type Reflection } from "../lib/reflection";
+import { arg, converse, cost, priceFor, PRICES, type Conversation } from "./shared";
 
 interface Persona {
   id: string;
@@ -161,42 +161,10 @@ const PERSONAS: Persona[] = [
   },
 ];
 
-// Estimated USD per million tokens. Cache writes are 1.25x input; cache reads are the published read
-// price. Haiku has two tiers: a request whose prompt is over 100k tokens is billed at `long`.
-type Price = { input: number; output: number; cacheRead: number; cacheWrite: number };
-const PRICES: Record<string, Price & { long?: Price }> = {
-  "claude-opus-5-5": { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 },
-  "claude-sonnet-5-5": { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 },
-  "claude-haiku-5-5": {
-    input: 0.1,
-    output: 0.5,
-    cacheRead: 0.01,
-    cacheWrite: 0.125,
-    long: { input: 0.5, output: 2.5, cacheRead: 0.05, cacheWrite: 0.625 },
-  },
-};
-
-/** The price that applies to a request with this many prompt tokens. */
-function priceFor(model: string, promptTokens: number): Price | undefined {
-  const p = PRICES[model];
-  return p?.long && promptTokens > 100_000 ? p.long : p;
-}
-
-function cost(model: string, u: Omit<Usage, "model">): number {
-  const p = priceFor(model, u.input + u.cacheRead + u.cacheWrite);
-  if (!p) return NaN;
-  return (u.input * p.input + u.output * p.output + u.cacheRead * p.cacheRead + u.cacheWrite * p.cacheWrite) / 1e6;
-}
-
-function arg(name: string): string | undefined {
-  const i = process.argv.indexOf(name);
-  return i >= 0 ? process.argv[i + 1] : undefined;
-}
-
 interface Run {
   model: string;
   persona: Persona;
-  transcript: { role: "user" | "assistant"; content: string; citations: string[] }[];
+  transcript: Conversation["transcript"];
   reflection: Reflection | null;
   error: string | null;
   cost: number;
@@ -204,50 +172,21 @@ interface Run {
 }
 
 async function runOne(model: string, persona: Persona): Promise<Run> {
-  const config = engineConfig();
   const advisor = advisorFor(persona.advisor);
-  const documents = advisorDocuments(advisor);
-  const system = conversationSystem(advisor);
-  const history: Turn[] = [];
-  const transcript: Run["transcript"] = [];
-  const cited: { title: string; quote: string }[] = [];
-  let total = 0;
+  const c = await converse(model, advisor, persona.turns);
+  let total = c.cost;
+  let reflection: Reflection | null = null;
+  let error = c.error;
   const started = Date.now();
-  try {
-    for (const line of persona.turns) {
-      history.push({ role: "user", content: line });
-      transcript.push({ role: "user", content: line, citations: [] });
-      let text = "";
-      const citations: string[] = [];
-      for await (const event of getProvider().streamReply({
-        model,
-        effort: config.llm.chat_effort,
-        system,
-        history,
-        documents,
-        maxTokens: config.llm.max_reply_tokens,
-      })) {
-        if (event.type === "text") text += event.text;
-        else if (event.type === "citation") {
-          citations.push(`${event.citation.tag} ${event.citation.title}: "${event.citation.quote}"`);
-          cited.push({ title: event.citation.title, quote: event.citation.quote });
-        }
-        else if (event.type === "usage") total += cost(model, event.usage);
-        else if (event.type === "declined") text += "\n\n[model declined]";
-        else if (event.type === "truncated") text += "\n\n[cut off at max_reply_tokens]";
-      }
-      history.push({ role: "assistant", content: text });
-      transcript.push({ role: "assistant", content: text, citations });
-      process.stdout.write(".");
+  if (!error && !persona.noReflection) {
+    try {
+      reflection = await createReflection(c.history, c.cited, { model, advisor, onUsage: (u) => (total += cost(model, u)) });
+    } catch (err) {
+      error = err instanceof Error ? err.message : String(err);
     }
-    const reflection = persona.noReflection
-      ? null
-      : await createReflection(history, cited, { model, advisor, onUsage: (u) => (total += cost(model, u)) });
-    return { model, persona, transcript, reflection, error: null, cost: total, seconds: (Date.now() - started) / 1000 };
-  } catch (err) {
-    const error = err instanceof Error ? err.message : String(err);
-    return { model, persona, transcript, reflection: null, error, cost: total, seconds: (Date.now() - started) / 1000 };
   }
+  const seconds = c.seconds + (Date.now() - started) / 1000;
+  return { model, persona, transcript: c.transcript, reflection, error, cost: total, seconds };
 }
 
 function report(runs: Run[], models: string[], personas: Persona[]): string {
