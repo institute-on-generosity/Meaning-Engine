@@ -10,6 +10,8 @@ const Advisor = z.object({
   tagline: z.string(),
   description: z.string(),
   opening_message: z.string(),
+  // Optional: up to 3 sample first messages shown under the opening, so people see they can write a phrase or a full sentence.
+  example_openers: z.array(z.string().min(1).max(200)).max(3).default([]),
   reflection_label: z.string(), // what the end-of-session document is called, e.g. "giving plan"
   button_label: z.string(), // e.g. "Create my giving plan"
   guides: z.array(z.string()).min(1), // corpus sources, e.g. "iog/ecosystem-mapping.docx"
@@ -24,6 +26,7 @@ export interface AdvisorSummary {
   tagline: string;
   description: string;
   opening: string;
+  examples: string[];
   buttonLabel: string;
   reflectionLabel: string;
 }
@@ -69,6 +72,7 @@ export function advisorSummary(a: Advisor): AdvisorSummary {
     tagline: a.tagline,
     description: a.description,
     opening: a.opening_message,
+    examples: a.example_openers,
     buttonLabel: a.button_label,
     reflectionLabel: a.reflection_label,
   };

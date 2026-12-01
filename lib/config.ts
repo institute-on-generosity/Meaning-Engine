@@ -13,10 +13,13 @@ const EngineConfig = z.object({
     reflection_effort: z.enum(["low", "medium", "high", "xhigh", "max"]),
     max_reply_tokens: z.number().int().positive(),
     max_reflection_tokens: z.number().int().positive(),
+    // Picks an advisor from a first message; defaults to chat_model.
+    routing_model: z.string().optional(),
   }),
   limits: z.object({
     chat_per_ip_per_10_min: z.number().int().positive(),
     reflections_per_ip_per_hour: z.number().int().positive(),
+    advisor_picks_per_ip_per_10_min: z.number().int().positive().default(30),
   }),
   kiosk: z.object({
     idle_seconds: z.number().int().positive(),

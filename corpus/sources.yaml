@@ -32,3 +32,13 @@ sources:
     title: "Giving Guide: Philanthropic Giving Models"
   - file: iog/philanthropic-risk.docx
     title: "Giving Guide: Philanthropic Risk"
+
+  # IoG research and case studies published on instituteongenerosity.org (downloaded 2026-11-30)
+  - file: iog/research-giving-2-0-getting-together-to-give.pdf
+    title: "IoG Research: Giving 2.0: Getting Together to Give (Stanford Social Innovation Review, 2012)"
+  - file: iog/case-breakthrough-initiatives.pdf
+    title: "IoG Case Study: Breakthrough Initiatives: Funding Fundamental Science and Innovation"
+  - file: iog/case-the-case-foundation.pdf
+    title: "IoG Case Study: The Case Foundation: People, Technology, and Ideas"
+  - file: iog/case-siegel-family-endowment.pdf
+    title: "IoG Case Study: Siegel Family Endowment: Building Towards Systems Change"

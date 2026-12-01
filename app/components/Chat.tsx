@@ -35,6 +35,9 @@ export default function Chat({ advisors, initialAdvisor, reflectionAfter, maxCha
   const [reflecting, setReflecting] = useState(false);
   const [reflectionError, setReflectionError] = useState<string | null>(null);
   const [countdown, setCountdown] = useState<number | null>(null);
+  // Set when GuideGPT chose the advisor from a first message (picked: false = it fell back to the default).
+  const [autoPick, setAutoPick] = useState<{ picked: boolean } | null>(null);
+  const [routing, setRouting] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
   const lastActivity = useRef(Date.now());
   // When this conversation began (the first message), for the anonymous session-length metric.
@@ -105,13 +108,18 @@ export default function Chat({ advisors, initialAdvisor, reflectionAfter, maxCha
     setMessages((prev) => [...prev.slice(0, -1), fn(prev[prev.length - 1])]);
   }
 
-  async function send() {
-    const text = draft.trim();
+  /**
+   * Send a message. By default the draft, to the current advisor, after the conversation so far.
+   * From the intro and the advisor switch: given text, to a given advisor, as a fresh conversation.
+   */
+  async function send(opts: { text?: string; advisorId?: string; fresh?: boolean } = {}) {
+    const text = (opts.text ?? draft).trim();
     if (!text || busy) return;
+    const toAdvisor = opts.advisorId ?? advisor.id;
     if (sessionStart.current === null) sessionStart.current = Date.now();
-    const next: Message[] = [...messages, { role: "user", content: text }];
+    const next: Message[] = [...(opts.fresh ? [] : messages), { role: "user", content: text }];
     setMessages(next);
-    setDraft("");
+    if (opts.text === undefined) setDraft("");
     setBusy(true);
     setReflection(null);
 
@@ -119,7 +127,7 @@ export default function Chat({ advisors, initialAdvisor, reflectionAfter, maxCha
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: transcript(next), mode, advisor: advisor.id }),
+        body: JSON.stringify({ messages: transcript(next), mode, advisor: toAdvisor }),
       });
       if (!res.ok || !res.body) {
         const err = await res.json().catch(() => ({}));
@@ -199,10 +207,47 @@ export default function Chat({ advisors, initialAdvisor, reflectionAfter, maxCha
     setCountdown(null);
   }
 
+  /** From the intro: let GuideGPT pick the advisor for this first message, then send it. */
+  async function startWithMessage(text: string) {
+    if (routing || !text.trim()) return;
+    setRouting(true);
+    let id = advisors[0].id;
+    let picked = false;
+    try {
+      const res = await fetch("/api/advisor", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: text }),
+      });
+      const out = res.ok ? await res.json() : null;
+      if (out && advisors.some((a) => a.id === out.advisor)) {
+        id = out.advisor;
+        picked = !!out.picked;
+      }
+    } catch {
+      /* the default advisor is a fine start */
+    }
+    setRouting(false);
+    setAdvisorId(id);
+    setAutoPick({ picked });
+    await send({ text, advisorId: id, fresh: true });
+  }
+
+  /** Re-ask the first message to a different advisor, starting the conversation again. */
+  async function switchAdvisor(id: string) {
+    const first = messages.find((m) => m.role === "user")?.content;
+    if (busy || !first) return;
+    setAdvisorId(id);
+    setAutoPick(null);
+    setReflection(null);
+    await send({ text: first, advisorId: id, fresh: true });
+  }
+
   /** Back to the welcome screen and advisor choice, with nothing left behind. */
   function clearAll() {
     clearConversation();
     setAdvisorId(null);
+    setAutoPick(null);
     window.scrollTo(0, 0);
   }
 
@@ -212,7 +257,17 @@ export default function Chat({ advisors, initialAdvisor, reflectionAfter, maxCha
     clearAll();
   }
 
-  if (!started) return <Intro kiosk={!!kiosk} advisors={advisors} onChoose={(id) => setAdvisorId(id)} />;
+  if (!started)
+    return (
+      <Intro
+        kiosk={!!kiosk}
+        advisors={advisors}
+        onChoose={(id) => setAdvisorId(id)}
+        onStart={startWithMessage}
+        routing={routing}
+        maxChars={maxChars}
+      />
+    );
 
   return (
     <div className="app">
@@ -242,7 +297,51 @@ export default function Chat({ advisors, initialAdvisor, reflectionAfter, maxCha
         <h1 id="thread-title" className="visually-hidden">
           Conversation with GuideGPT&rsquo;s {advisor.name}
         </h1>
+        {autoPick && (
+          <div className="picked-note">
+            <p>
+              {autoPick.picked
+                ? <>GuideGPT picked the <strong>{advisor.name}</strong> for this.</>
+                : <>Starting with the <strong>{advisor.name}</strong>.</>}{" "}
+              {userTurns <= 1 && "Not the right fit? Ask a different advisor instead:"}
+            </p>
+            {userTurns <= 1 && (
+              <ul>
+                {advisors
+                  .filter((a) => a.id !== advisor.id)
+                  .map((a) => (
+                    <li key={a.id}>
+                      <button type="button" className="opener" disabled={busy} onClick={() => switchAdvisor(a.id)}>
+                        {a.name}
+                      </button>
+                    </li>
+                  ))}
+              </ul>
+            )}
+          </div>
+        )}
         <AssistantBubble content={advisor.opening} sources={[]} />
+        {userTurns === 0 && !busy && advisor.examples.length > 0 && (
+          <div className="openers">
+            <p className="openers-label">Not sure how to start? A phrase or a full sentence both work. Tap one to edit it first:</p>
+            <ul>
+              {advisor.examples.map((ex) => (
+                <li key={ex}>
+                  <button
+                    type="button"
+                    className="opener"
+                    onClick={() => {
+                      setDraft(ex);
+                      inputRef.current?.focus();
+                    }}
+                  >
+                    {ex}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {messages.map((m, i) =>
           m.role === "user" ? (
             <div key={i} className="msg user">
@@ -356,13 +455,28 @@ function Header({
 }
 
 const STEPS = [
-  ["Pick an advisor", "Reflection, nonprofit evaluation, or giving strategy: each one reads the Giving Guides that fit its job."],
+  ["Pick an advisor", "Choose one, or just say what's on your mind and GuideGPT picks the advisor whose Giving Guides fit. You can switch."],
   ["Talk it through", "One question at a time, at your pace. Stop whenever you like."],
   ["See the source", "When an advisor draws on a Giving Guide, it quotes the passage so you can check."],
   ["Keep the result", "End with a short written reflection or plan, in your own words, to keep."],
 ];
 
-function Intro({ onChoose, kiosk, advisors }: { onChoose: (id: string) => void; kiosk: boolean; advisors: AdvisorSummary[] }) {
+function Intro({
+  onChoose,
+  onStart,
+  routing,
+  maxChars,
+  kiosk,
+  advisors,
+}: {
+  onChoose: (id: string) => void;
+  onStart: (text: string) => void;
+  routing: boolean;
+  maxChars: number;
+  kiosk: boolean;
+  advisors: AdvisorSummary[];
+}) {
+  const [first, setFirst] = useState("");
   return (
     <div className="app">
       <Header />
@@ -394,6 +508,36 @@ function Intro({ onChoose, kiosk, advisors }: { onChoose: (id: string) => void; 
               <dd>Nothing is saved</dd>
             </div>
           </dl>
+          <form
+            className="start-box"
+            onSubmit={(e) => {
+              e.preventDefault();
+              onStart(first);
+            }}
+          >
+            <label htmlFor="first-message">Not sure which advisor? Just tell us what&rsquo;s on your mind and we&rsquo;ll pick one.</label>
+            <div className="start-row">
+              <textarea
+                id="first-message"
+                rows={2}
+                maxLength={maxChars}
+                value={first}
+                placeholder="For example: I give to a lot of causes and want to focus."
+                onChange={(e) => setFirst(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    onStart(first);
+                  }
+                }}
+                disabled={routing}
+              />
+              <button type="submit" className="btn-dark" disabled={routing || !first.trim()}>
+                {routing ? "Finding an advisor…" : "Start →"}
+              </button>
+            </div>
+          </form>
+          <p className="or-pick">Or pick an advisor yourself:</p>
           <ul className="advisors" id="advisors" aria-label="Choose an advisor">
             {advisors.map((a) => (
               <li key={a.id} className="advisor-card">

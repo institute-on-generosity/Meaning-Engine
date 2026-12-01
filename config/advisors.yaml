@@ -22,6 +22,10 @@ advisors:
       Welcome. This is a space to think about your giving: why you give, what you care about,
       and what you're unsure about. There are no right answers. To start, what's on your mind
       about your giving right now?
+    example_openers:
+      - "I give to my old school every year, but it's started to feel like a habit."
+      - "I want my giving to mean more, but I'm not sure where to start."
+      - "Near vs. far: local causes or bigger global problems?"
     reflection_label: giving reflection
     button_label: Create my reflection
     guides:
@@ -51,6 +55,10 @@ advisors:
       Welcome. I can help you think through how to judge a nonprofit, using IoG's Giving Guides on
       assessment, due diligence and effectiveness. I won't rate organizations for you, but I can help
       you decide what to look for. What organization or kind of work are you weighing?
+    example_openers:
+      - "A local food bank asked me for a larger gift than usual. What should I look at?"
+      - "How do I tell if a small nonprofit is actually making a difference?"
+      - "Is a site visit worth it for a $5,000 gift?"
     reflection_label: evaluation plan
     button_label: Create my evaluation plan
     guides:
@@ -81,6 +89,10 @@ advisors:
       Welcome. I can help you shape a giving plan, using IoG's Giving Guides on criteria, giving
       models, ecosystem mapping and risk. I won't tell you where or how much to give, but I can help
       you decide how you want to approach it. What would you like your giving to accomplish?
+    example_openers:
+      - "We give to about 20 causes a year and it feels scattered."
+      - "I'd like to focus our family's giving on early childhood education."
+      - "Give more now, or set up something for later?"
     reflection_label: giving plan
     button_label: Create my giving plan
     guides:
@@ -111,6 +123,10 @@ advisors:
       Welcome. I can help you think through serving on a nonprofit board or supporting policy
       change, using IoG's Giving Guides on board service and policy advocacy. Which of those is on
       your mind, and what's drawing you to it?
+    example_openers:
+      - "I've been asked to join a nonprofit board. What should I think about first?"
+      - "I care about housing and wonder if supporting policy change does more than direct aid."
+      - "What does a good board member actually do?"
     reflection_label: leadership plan
     button_label: Create my plan
     guides:
