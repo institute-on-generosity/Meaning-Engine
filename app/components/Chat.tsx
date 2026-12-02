@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, createContext, useContext, useEffect, useRef, useState } from "react";
 import { citedTags, type Citation } from "@/lib/citations";
 import type { AdvisorSummary } from "@/lib/advisors";
 import type { Reflection } from "@/lib/reflection";
@@ -19,9 +19,13 @@ interface Props {
   maxChars: number;
   /** Shared-screen mode for convenings: clears itself when idle and offers no downloads. */
   kiosk?: { idleSeconds: number; warningSeconds: number };
+  /** Guide title -> full guide on IoG's website (config/guide-links.yaml). */
+  guideLinks?: Record<string, string>;
 }
 
-export default function Chat({ advisors, initialAdvisor, reflectionAfter, maxChars, kiosk }: Props) {
+const GuideLinks = createContext<Record<string, string>>({});
+
+export default function Chat({ advisors, initialAdvisor, reflectionAfter, maxChars, kiosk, guideLinks = {} }: Props) {
   const mode = kiosk ? "kiosk" : "web";
   const [advisorId, setAdvisorId] = useState<string | null>(
     advisors.some((a) => a.id === initialAdvisor) ? (initialAdvisor as string) : null,
@@ -47,7 +51,22 @@ export default function Chat({ advisors, initialAdvisor, reflectionAfter, maxCha
 
   useEffect(() => {
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    endRef.current?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "end" });
+    const behavior: ScrollBehavior = reduceMotion ? "auto" : "smooth";
+    const end = endRef.current;
+    if (!end) return;
+    // Follow a reply as it streams in, but never scroll the visitor's own last message off the top:
+    // a long reply then stays readable from its first line, and the visitor scrolls on if they want to.
+    const users = document.querySelectorAll<HTMLElement>(".thread .msg.user");
+    const lastUser = users[users.length - 1];
+    if (!lastUser || reflection || reflecting) {
+      end.scrollIntoView({ behavior, block: "end" });
+      return;
+    }
+    const composer = document.querySelector<HTMLElement>(".composer")?.offsetHeight ?? 0;
+    const userTop = lastUser.getBoundingClientRect().top + window.scrollY - 16;
+    const endBottom = end.getBoundingClientRect().bottom + window.scrollY;
+    const showEnd = endBottom - (window.innerHeight - composer);
+    window.scrollTo({ top: Math.max(0, Math.min(userTop, showEnd)), behavior });
   }, [messages, reflection, reflecting]);
 
   useEffect(() => {
@@ -270,6 +289,7 @@ export default function Chat({ advisors, initialAdvisor, reflectionAfter, maxCha
     );
 
   return (
+    <GuideLinks.Provider value={guideLinks}>
     <div className="app">
       <Header onRestart={restart} restartLabel={kiosk ? "End session" : "Start over"} advisorName={advisor.name} />
       {countdown !== null && (
@@ -425,6 +445,7 @@ export default function Chat({ advisors, initialAdvisor, reflectionAfter, maxCha
       </footer>
       </div>
     </div>
+    </GuideLinks.Provider>
   );
 }
 
@@ -581,9 +602,10 @@ function AssistantBubble({ content, sources, streaming }: { content: string; sou
       <RichText text={content} sources={sources} />
       {cited.length > 0 && (
         <ol className="sources" aria-label="Sources">
-          {cited.map((s) => (
+          {cited.map((s, i) => (
             <li key={s.tag}>
-              <SourceLine source={s} />
+              {/* "Read the full guide" once per guide, under the last quote from it */}
+              <SourceLine source={s} showLink={!cited.slice(i + 1).some((x) => x.title === s.title)} />
             </li>
           ))}
         </ol>
@@ -594,12 +616,18 @@ function AssistantBubble({ content, sources, streaming }: { content: string; sou
 
 const QUOTE_CHARS = 240;
 
-function SourceLine({ source }: { source: Citation }) {
+function SourceLine({ source, showLink = true }: { source: Citation; showLink?: boolean }) {
+  const links = useContext(GuideLinks);
   const quote = source.quote.length > QUOTE_CHARS ? `${source.quote.slice(0, QUOTE_CHARS).trimEnd()}…` : source.quote;
   return (
     <>
       <span className="tag">{source.tag}</span> <span className="source-title">{source.title}</span>
       {quote && <q className="source-quote">{quote}</q>}
+      {showLink && links[source.title] && (
+        <a className="source-link" href={links[source.title]} target="_blank" rel="noopener noreferrer">
+          Read the full guide<span className="visually-hidden"> (opens in a new tab)</span> →
+        </a>
+      )}
     </>
   );
 }

@@ -20,6 +20,7 @@ const nextConfig: NextConfig = {
   // Route handlers read these at runtime; make sure Vercel bundles them.
   outputFileTracingIncludes: {
     "/api/**": ["./config/**", "./prompts/**"],
+    "/": ["./config/**"],
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];

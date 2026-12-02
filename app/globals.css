@@ -256,3 +256,4 @@ a.ghost { text-decoration: none; }
 .advisor-card .advisor-tagline { flex: 1; margin-bottom: 8px; }
 @media (max-width: 1000px) { .advisors { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .advisors { grid-template-columns: 1fr; } }
+.source-link { display: inline-block; margin-top: 4px; font-size: 13px; font-weight: 600; color: var(--dark-blue); }

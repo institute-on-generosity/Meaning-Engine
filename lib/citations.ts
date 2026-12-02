@@ -36,7 +36,8 @@ export function dropLeadingHeadings(quote: string, title: string): string {
  * document's text extraction left there ("; Example Giving Approach: …", "- Distinguishing …").
  */
 export function tidyQuoteStart(quote: string): string {
-  return quote.replace(/^[\s;:,.\-–—•·*]+/, "");
+  // A short list label before a bullet ("Determine: - What staffing…") goes too, keeping the item itself.
+  return quote.replace(/^[\s;:,.\-–—•·*]+/, "").replace(/^[A-Z][A-Za-z ]{0,30}:\s+[-–•·*]\s+/, "");
 }
 
 /**

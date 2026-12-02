@@ -1,5 +1,5 @@
 import { advisorSummary, advisors } from "@/lib/advisors";
-import { engineConfig } from "@/lib/config";
+import { engineConfig, guideLinks } from "@/lib/config";
 import Chat from "./components/Chat";
 
 export const dynamic = "force-dynamic";
@@ -14,6 +14,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
       initialAdvisor={advisor}
       reflectionAfter={session.reflection_after_turns}
       maxChars={session.max_message_chars}
+      guideLinks={guideLinks()}
     />
   );
 }

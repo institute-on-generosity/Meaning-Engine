@@ -45,6 +45,7 @@ const FILES = {
   safety: () => path.join(process.cwd(), "config", "safety.yaml"),
   conversation: () => path.join(process.cwd(), "prompts", "conversation.md"),
   reflection: () => path.join(process.cwd(), "prompts", "reflection.md"),
+  guideLinks: () => path.join(process.cwd(), "config", "guide-links.yaml"),
 };
 
 function readYaml<T>(file: string, schema: z.ZodType<T>): T {
@@ -61,6 +62,14 @@ export function engineConfig(): EngineConfig {
 
 export function safetyConfig(): SafetyConfig {
   return (safety ??= readYaml(FILES.safety(), SafetyConfig));
+}
+
+const GuideLinks = z.object({ links: z.record(z.string(), z.string().url()).nullable().default({}) });
+let guideLinksCache: Record<string, string> | undefined;
+
+/** Guide title -> the full guide on IoG's website (config/guide-links.yaml), for "Read the full guide" links. */
+export function guideLinks(): Record<string, string> {
+  return (guideLinksCache ??= readYaml(FILES.guideLinks(), GuideLinks).links ?? {});
 }
 
 export function prompt(name: "conversation" | "reflection"): string {

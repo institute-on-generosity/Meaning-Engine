@@ -184,6 +184,8 @@ describe("tidyQuoteStart", () => {
     expect(tidyQuoteStart("; Example Giving Approach: Providing multi-year gifts.")).toBe("Example Giving Approach: Providing multi-year gifts.");
     expect(tidyQuoteStart("- Distinguishing outputs from outcomes: Activity levels.")).toBe("Distinguishing outputs from outcomes: Activity levels.");
     expect(tidyQuoteStart("• Ask about reserves.")).toBe("Ask about reserves.");
+    expect(tidyQuoteStart("Determine: - What staffing is required?")).toBe("What staffing is required?");
+    expect(tidyQuoteStart("Example Giving Approach: Providing gifts.")).toBe("Example Giving Approach: Providing gifts.");
   });
 
   it("leaves ordinary quotes alone, including ones that start with a number or quote mark", () => {
