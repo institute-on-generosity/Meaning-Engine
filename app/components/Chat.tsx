@@ -627,7 +627,7 @@ function SourceLine({ source }: { source: Citation }) {
   );
 }
 
-/** Paragraphs, "- " bullet lists, **bold**, and [S1] citation markers. No HTML is injected. */
+/** Paragraphs, "- " bullet lists, **bold**, *italics*, and [S1] citation markers. No HTML is injected. */
 function RichText({ text, sources = [] }: { text: string; sources?: Citation[] }) {
   const blocks = text.split(/\n{2,}/);
   return (
@@ -661,11 +661,12 @@ function RichText({ text, sources = [] }: { text: string; sources?: Citation[] }
 }
 
 function Inline({ text, sources }: { text: string; sources: Citation[] }) {
-  const parts = text.split(/(\*\*[^*]+\*\*|\[S\d+(?:\s*,\s*S\d+)*\])/g);
+  const parts = text.split(/(\*\*[^*]+\*\*|\*[^*\s][^*]*?\*|\[S\d+(?:\s*,\s*S\d+)*\])/g);
   return (
     <>
       {parts.map((part, i) => {
         if (/^\*\*[^*]+\*\*$/.test(part)) return <strong key={i}>{part.slice(2, -2)}</strong>;
+        if (/^\*[^*\s][^*]*\*$/.test(part)) return <em key={i}>{part.slice(1, -1)}</em>;
         const cite = part.match(/^\[(S\d+(?:\s*,\s*S\d+)*)\]$/);
         if (cite) {
           return (
