@@ -455,10 +455,9 @@ function Header({
 }
 
 const STEPS = [
-  ["Pick an advisor", "Choose one, or just say what's on your mind and GuideGPT picks the advisor whose Giving Guides fit. You can switch."],
-  ["Talk it through", "One question at a time, at your pace. Stop whenever you like."],
-  ["See the source", "When an advisor draws on a Giving Guide, it quotes the passage so you can check."],
-  ["Keep the result", "End with a short written reflection or plan, in your own words, to keep."],
+  ["Say what\u2019s on your mind", "GuideGPT picks the advisor whose Giving Guides fit, or you choose one. You can switch."],
+  ["Talk it through", "One question at a time. When an advisor draws on a Giving Guide, it quotes the passage so you can check."],
+  ["Keep the result", "End with a short written reflection or plan, in your own words."],
 ];
 
 function Intro({
@@ -484,30 +483,10 @@ function Intro({
         <div className="hero-inner">
           <span className="chip">GuideGPT</span>
           <h1>Think through your giving with IoG&rsquo;s Giving Guides</h1>
-          <div className="hero-cols">
-            <p className="lede">
-              Pick an advisor and talk through what&rsquo;s on your mind. Each one draws on the Institute on
-              Generosity&rsquo;s Giving Guides, quoting the passage behind each idea.
-            </p>
-            <p className="aside">
-              GuideGPT asks questions; it doesn&rsquo;t hand you answers. It won&rsquo;t tell you where or how much to
-              give. You decide.
-            </p>
-          </div>
-          <dl className="stats">
-            <div>
-              <dt>10–15</dt>
-              <dd>Minutes</dd>
-            </div>
-            <div>
-              <dt>{advisors.length}</dt>
-              <dd>Advisors</dd>
-            </div>
-            <div>
-              <dt>Private</dt>
-              <dd>Nothing is saved</dd>
-            </div>
-          </dl>
+          <p className="lede">
+            Tell us what&rsquo;s on your mind about your giving. GuideGPT matches you with an advisor that draws only on
+            the Institute on Generosity&rsquo;s Giving Guides, and quotes the passage behind each idea.
+          </p>
           <form
             className="start-box"
             onSubmit={(e) => {
@@ -515,7 +494,7 @@ function Intro({
               onStart(first);
             }}
           >
-            <label htmlFor="first-message">Not sure which advisor? Just tell us what&rsquo;s on your mind and we&rsquo;ll pick one.</label>
+            <label htmlFor="first-message">What&rsquo;s on your mind about your giving?</label>
             <div className="start-row">
               <textarea
                 id="first-message"
@@ -537,13 +516,16 @@ function Intro({
               </button>
             </div>
           </form>
-          <p className="or-pick">Or pick an advisor yourself:</p>
+          <p className="trust">
+            10&ndash;15 minutes &middot; Private: nothing is saved &middot; It asks questions and won&rsquo;t tell you where or
+            how much to give
+          </p>
+          <p className="or-pick">Prefer to choose? Start with one of {advisors.length} advisors:</p>
           <ul className="advisors" id="advisors" aria-label="Choose an advisor">
             {advisors.map((a) => (
               <li key={a.id} className="advisor-card">
                 <h2>{a.name}</h2>
                 <p className="advisor-tagline">{a.tagline}</p>
-                <p className="advisor-description">{a.description}</p>
                 <button className="btn-dark" onClick={() => onChoose(a.id)}>
                   Start <span className="visually-hidden">{a.name}</span> →
                 </button>
@@ -558,10 +540,8 @@ function Intro({
           <div>
             <p className="eyebrow">How it works</p>
             <h2>One conversation, start to finish</h2>
-            <p className="dark-lede">One question at a time, at your pace. You can stop whenever you like.</p>
             <ul className="fine">
               <li>It&rsquo;s an AI, not a therapist or a financial advisor, and it can be wrong.</li>
-              <li>When it shares IoG research it cites the source so you can check.</li>
               <li>
                 {kiosk
                   ? "Your conversation is cleared from this screen when you finish or step away."
@@ -575,9 +555,6 @@ function Intro({
                 <Link href={kiosk ? "/about?from=kiosk" : "/about"}>About GuideGPT &amp; your privacy</Link>
               </li>
             </ul>
-            <a className="btn-accent" href="#advisors">
-              Choose an advisor →
-            </a>
           </div>
           <ol className="stages">
             {STEPS.map(([name, text], i) => (

@@ -249,3 +249,10 @@ a.ghost { text-decoration: none; }
 .picked-note { align-self: stretch; font-size: 14.5px; color: var(--ink-soft); }
 .picked-note p { margin: 0 0 8px; }
 .picked-note ul { list-style: none; margin: 0 0 4px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Landing page: the first message is the main action; trust points sit right under it. */
+.trust { margin: 14px 0 0; font-size: 14.5px; color: var(--ink-soft); max-width: 760px; }
+.advisors { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.advisor-card .advisor-tagline { flex: 1; margin-bottom: 8px; }
+@media (max-width: 1000px) { .advisors { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .advisors { grid-template-columns: 1fr; } }
