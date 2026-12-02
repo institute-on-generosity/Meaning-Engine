@@ -32,6 +32,14 @@ export function dropLeadingHeadings(quote: string, title: string): string {
 }
 
 /**
+ * A passage cited from a table row or list item can start with the separator or bullet that the
+ * document's text extraction left there ("; Example Giving Approach: …", "- Distinguishing …").
+ */
+export function tidyQuoteStart(quote: string): string {
+  return quote.replace(/^[\s;:,.\-–—•·*]+/, "");
+}
+
+/**
  * Numbers the passages cited in one reply. The same passage cited twice keeps its tag, and
  * `marker()` returns the inline tag text for the citations collected since the last call.
  */
@@ -41,7 +49,7 @@ export class CitationTracker {
 
   /** Record a citation; returns it if this passage is new to the reply, else null. */
   cite(title: string, quote: string): Citation | null {
-    const clean = dropLeadingHeadings(quote, title).replace(/\s+/g, " ").trim();
+    const clean = tidyQuoteStart(dropLeadingHeadings(quote, title).replace(/\s+/g, " ").trim());
     const key = `${title}\u0000${clean}`;
     let tag = this.tags.get(key);
     let fresh: Citation | null = null;

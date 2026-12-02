@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CitationTracker, OpeningFilter, PhraseRewriter, TagFilter, citedTags, dropFillerOpening, dropLeadingHeadings, rewritePhrases, stripTags } from "@/lib/citations";
+import { CitationTracker, OpeningFilter, PhraseRewriter, TagFilter, citedTags, dropFillerOpening, dropLeadingHeadings, rewritePhrases, stripTags, tidyQuoteStart } from "@/lib/citations";
 
 describe("CitationTracker", () => {
   it("numbers new passages and reuses the tag for a repeat", () => {
@@ -176,5 +176,24 @@ describe("PhraseRewriter", () => {
   it("passes ordinary text through unchanged", () => {
     const parts = ["Five programs in one city ", "is a manageable set to compare. ", "Which would you visit first?"];
     expect(run(parts)).toBe(parts.join(""));
+  });
+});
+
+describe("tidyQuoteStart", () => {
+  it("drops separators and bullets left at the start of a table row or list item", () => {
+    expect(tidyQuoteStart("; Example Giving Approach: Providing multi-year gifts.")).toBe("Example Giving Approach: Providing multi-year gifts.");
+    expect(tidyQuoteStart("- Distinguishing outputs from outcomes: Activity levels.")).toBe("Distinguishing outputs from outcomes: Activity levels.");
+    expect(tidyQuoteStart("• Ask about reserves.")).toBe("Ask about reserves.");
+  });
+
+  it("leaves ordinary quotes alone, including ones that start with a number or quote mark", () => {
+    expect(tidyQuoteStart("Effective giving begins with clarity.")).toBe("Effective giving begins with clarity.");
+    expect(tidyQuoteStart("10 questions to ask before a visit.")).toBe("10 questions to ask before a visit.");
+    expect(tidyQuoteStart("“Trust” is earned.")).toBe("“Trust” is earned.");
+  });
+
+  it("is applied to every citation", () => {
+    const t = new CitationTracker();
+    expect(t.cite("Guide", "; Example Giving Approach: Funding a pilot.")?.quote).toBe("Example Giving Approach: Funding a pilot.");
   });
 });
