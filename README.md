@@ -90,9 +90,11 @@ Each turn sends the advisor's guides (72–86k tokens) plus the conversation. Pr
 
 | Model (`chat_model`) | Per session |
 | --- | --- |
-| `claude-haiku-5-5` (default) | ~$0.02–0.04 |
+| `claude-haiku-5-5` | ~$0.02–0.04 |
 | `claude-sonnet-5-5` | ~$0.30–0.40 |
-| `claude-opus-5-5` | ~$0.60–0.70 |
+| `claude-opus-5-5` (default since December 1, 2026) | ~$0.60–0.70 |
+
+Opus became the default before the December 2026 stakeholder pitch: in testing it followed the one-question and citation rules far more reliably (see `config/engine.yaml`). At 500 sessions a month, Opus is roughly $300–350 versus $10–20 on Haiku. The reflection stays on Haiku either way.
 
 Measured on Haiku (November 2026): 12 four-message test conversations across the four advisors cost $0.08 in all, $0.002–0.016 each. At 500 sessions a month that's roughly $10–20, inside the proposal's $0.01–0.05 per session. Before advisors, when every turn sent all 13 guides (254k tokens, over Haiku's 100k price tier), a session cost about $0.30.
 
